@@ -58,6 +58,13 @@ def evaluate_model(model, X, y):
     }
 
 
+def log_metrics(metrics, prefix):
+    mlflow.log_metrics({
+        f"{prefix}_{metric_name}": metric_value
+        for metric_name, metric_value in metrics.items()
+    })
+
+
 def main():
     mlflow.set_experiment(EXPERIMENT_NAME)
 
@@ -69,7 +76,9 @@ def main():
     models = get_models()
 
     for model_name, model in models.items():
-        with mlflow.start_run(run_name=model_name):
+        run_name = f"Baseline_v2_{model_name}"
+
+        with mlflow.start_run(run_name=run_name):
 
             pipeline = Pipeline([
                 ("preprocessor", create_preprocessor()),
@@ -78,13 +87,17 @@ def main():
 
             pipeline.fit(X_train, y_train)
 
-            metrics = evaluate_model(pipeline, X_val, y_val)
+            train_metrics = evaluate_model(pipeline, X_train, y_train)
+            val_metrics = evaluate_model(pipeline, X_val, y_val)
 
             mlflow.log_params(model.get_params())
             mlflow.log_param("model_name", model_name)
             mlflow.log_param("random_state", RANDOM_STATE)
+            mlflow.log_param("experiment_stage", "baseline")
+            mlflow.log_param("evaluation_threshold", 0.5)
 
-            mlflow.log_metrics(metrics)
+            log_metrics(train_metrics, "train")
+            log_metrics(val_metrics, "val")
 
             mlflow.sklearn.log_model(
                 sk_model=pipeline,
@@ -93,7 +106,12 @@ def main():
             )
 
             print(f"\nModel: {model_name}")
-            for metric_name, metric_value in metrics.items():
+            print("Train metrics:")
+            for metric_name, metric_value in train_metrics.items():
+                print(f"{metric_name}: {metric_value:.4f}")
+
+            print("Validation metrics:")
+            for metric_name, metric_value in val_metrics.items():
                 print(f"{metric_name}: {metric_value:.4f}")
 
 
