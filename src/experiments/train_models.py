@@ -1,0 +1,101 @@
+import mlflow
+import mlflow.sklearn
+
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+)
+
+from data.preprocessing import (
+    load_data,
+    prepare_features,
+    split_data,
+    create_preprocessor,
+)
+
+
+RANDOM_STATE = 42
+EXPERIMENT_NAME = "bank-marketing-model-comparison"
+
+
+def get_models():
+    return {
+        "LogisticRegression": LogisticRegression(
+            max_iter=1000,
+            random_state=RANDOM_STATE,
+        ),
+        "RandomForest": RandomForestClassifier(
+            n_estimators=200,
+            max_depth=10,
+            random_state=RANDOM_STATE,
+            n_jobs=-1,
+        ),
+        "GradientBoosting": GradientBoostingClassifier(
+            n_estimators=100,
+            learning_rate=0.1,
+            max_depth=3,
+            random_state=RANDOM_STATE,
+        ),
+    }
+
+
+def evaluate_model(model, X, y):
+    predictions = model.predict(X)
+    probabilities = model.predict_proba(X)[:, 1]
+
+    return {
+        "accuracy": accuracy_score(y, predictions),
+        "precision": precision_score(y, predictions, zero_division=0),
+        "recall": recall_score(y, predictions, zero_division=0),
+        "f1": f1_score(y, predictions, zero_division=0),
+        "roc_auc": roc_auc_score(y, probabilities),
+    }
+
+
+def main():
+    mlflow.set_experiment(EXPERIMENT_NAME)
+
+    df = load_data()
+    X, y = prepare_features(df)
+
+    X_train, X_val, X_test, y_train, y_val, y_test = split_data(X, y)
+
+    models = get_models()
+
+    for model_name, model in models.items():
+        with mlflow.start_run(run_name=model_name):
+
+            pipeline = Pipeline([
+                ("preprocessor", create_preprocessor()),
+                ("model", model),
+            ])
+
+            pipeline.fit(X_train, y_train)
+
+            metrics = evaluate_model(pipeline, X_val, y_val)
+
+            mlflow.log_params(model.get_params())
+            mlflow.log_param("model_name", model_name)
+            mlflow.log_param("random_state", RANDOM_STATE)
+
+            mlflow.log_metrics(metrics)
+
+            mlflow.sklearn.log_model(
+                sk_model=pipeline,
+                name="model",
+                serialization_format="pickle",
+            )
+
+            print(f"\nModel: {model_name}")
+            for metric_name, metric_value in metrics.items():
+                print(f"{metric_name}: {metric_value:.4f}")
+
+
+if __name__ == "__main__":
+    main()
