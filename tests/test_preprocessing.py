@@ -1,6 +1,6 @@
 import pandas as pd
 
-from src.data.preprocessing import prepare_features, split_data
+from data.preprocessing import prepare_features, split_data
 
 
 def test_duration_is_removed():
