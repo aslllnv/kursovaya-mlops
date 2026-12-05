@@ -64,28 +64,36 @@ def prepare_features(df: pd.DataFrame):
     return X, y
 
 
-def split_data(X, y):
-    """Split data into train, validation, and test sets (60/20/20)."""
+def split_data(
+    X,
+    y,
+    test_size: float = 0.2,
+    validation_size: float = 0.2,
+    random_state: int = RANDOM_STATE,
+):
+    """Разделяет данные на обучающую, валидационную и тестовую выборки."""
+
+    temp_size = test_size + validation_size
+
     X_train, X_temp, y_train, y_temp = train_test_split(
         X,
         y,
-        test_size=0.4,
+        test_size=temp_size,
         stratify=y,
-        random_state=RANDOM_STATE,
+        random_state=random_state,
     )
 
     X_val, X_test, y_val, y_test = train_test_split(
         X_temp,
         y_temp,
-        test_size=0.5,
+        test_size=test_size / temp_size,
         stratify=y_temp,
-        random_state=RANDOM_STATE,
+        random_state=random_state,
     )
 
     return X_train, X_val, X_test, y_train, y_val, y_test
 
 BINARY_FEATURES = ["previously_contacted"]
-
 
 def create_preprocessor(scale_numeric: bool = True):
     """Create a preprocessing pipeline for model features."""

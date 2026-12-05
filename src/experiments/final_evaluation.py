@@ -19,6 +19,8 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
+from config.settings import load_config
+
 from data.preprocessing import (
     load_data,
     prepare_features,
@@ -27,8 +29,6 @@ from data.preprocessing import (
 )
 
 
-RANDOM_STATE = 42
-THRESHOLD = 0.55
 
 MLFLOW_EXPERIMENT = "bank-marketing-final-evaluation"
 CLEARML_PROJECT = "bank-marketing-mlops"
@@ -36,6 +36,14 @@ TASK_NAME = "BankMarketing_Final_RandomForest"
 
 
 def main():
+    # Загружаем параметры обучения и инференса
+    config = load_config()
+    train_config = config['train']
+    model_config = train_config['model']
+    inference_config = config['inference']
+    random_state = train_config['random_state']
+    threshold = inference_config['threshold']
+
     # Initialize ClearML task
     task = Task.init(
         project_name=CLEARML_PROJECT,
@@ -47,7 +55,13 @@ def main():
     df = load_data()
     X, y = prepare_features(df)
 
-    X_train, X_val, X_test, y_train, y_val, y_test = split_data(X, y)
+    X_train, X_val, X_test, y_train, y_val, y_test = split_data(
+    X,
+    y,
+    test_size=train_config["test_size"],
+    validation_size=train_config["validation_size"],
+    random_state=train_config["random_state"],
+)
 
     # Combine train and validation sets
     X_train_final = pd.concat([X_train, X_val], ignore_index=True)
@@ -55,12 +69,12 @@ def main():
 
     # Create final model pipeline
     model = RandomForestClassifier(
-        n_estimators=300,
-        max_depth=15,
-        min_samples_leaf=2,
-        class_weight="balanced",
-        random_state=RANDOM_STATE,
-        n_jobs=-1,
+        n_estimators=model_config["n_estimators"],
+        max_depth=model_config["max_depth"],
+        min_samples_leaf=model_config["min_samples_leaf"],
+        class_weight=model_config["class_weight"],
+        random_state=random_state,
+        n_jobs=model_config["n_jobs"],
     )
 
     pipeline = Pipeline([
@@ -73,7 +87,7 @@ def main():
 
     # Evaluate on test set
     probabilities = pipeline.predict_proba(X_test)[:, 1]
-    predictions = (probabilities >= THRESHOLD).astype(int)
+    predictions = (probabilities >= threshold).astype(int)
 
     metrics = {
         "accuracy": accuracy_score(y_test, predictions),
@@ -88,7 +102,7 @@ def main():
 
     with mlflow.start_run(run_name="Final_RandomForest_Test"):
         mlflow.log_params(model.get_params())
-        mlflow.log_param("threshold", THRESHOLD)
+        mlflow.log_param("threshold", threshold)
         mlflow.log_param("training_data", "train+validation")
         mlflow.log_param("test_data_usage", "final_evaluation_only")
 
@@ -125,13 +139,15 @@ def main():
         )
 
     task.connect({
-        "model": "RandomForest",
-        "threshold": THRESHOLD,
-        "n_estimators": 300,
-        "max_depth": 15,
-        "min_samples_leaf": 2,
-        "class_weight": "balanced",
-        "random_state": RANDOM_STATE,
+    "model": model_config["name"],
+    "threshold": threshold,
+    "n_estimators": model_config["n_estimators"],
+    "max_depth": model_config["max_depth"],
+    "min_samples_leaf": model_config["min_samples_leaf"],
+    "class_weight": model_config["class_weight"],
+    "random_state": random_state,
+    "test_size": train_config["test_size"],
+    "validation_size": train_config["validation_size"],
     })
 
     print("\nFinal Test Metrics:")

@@ -1,0 +1,18 @@
+train:
+  random_state: 42
+  test_size: 0.2
+  validation_size: 0.2
+  model:
+    name: RandomForestClassifier
+    n_estimators: 300
+    max_depth: 15
+    min_samples_leaf: 2
+    class_weight: balanced
+    n_jobs: -1
+
+inference:
+  model_path: models/bank_marketing_final_model.joblib
+  threshold: 0.55
+  model_version: "1.0.0"
+  host: 0.0.0.0
+  port: 8000

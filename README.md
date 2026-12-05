@@ -19,11 +19,24 @@
 
 ```text
 kursovaya-mlops/
+├── configs/
+│   └── config.yaml
 ├── data/
 │   ├── raw/
 │   └── processed/
+├── docs/
+│   ├── architecture.md
+│   └── configuration.md
 ├── models/
 ├── src/
+│   ├── api/
+│   │   ├── __init__.py
+│   │   ├── api.py
+│   │   ├── main.py
+│   │   ├── model_service.py
+│   │   └── schemas.py
+│   ├── config/
+│   │   └── settings.py
 │   ├── data/
 │   │   ├── analyze_categorical.py
 │   │   ├── inspect_data.py
@@ -38,12 +51,32 @@ kursovaya-mlops/
 │       ├── tune_threshold.py
 │       └── final_evaluation.py
 ├── tests/
+│   ├── test_api.py
+│   ├── test_config.py
 │   └── test_preprocessing.py
+├── .dockerignore
+├── .env.example
 ├── .gitignore
+├── Dockerfile
+├── DATASET_CARD.md
+├── MODEL_CARD.md
+├── README.md
 ├── poetry.lock
-├── pyproject.toml
-└── README.md
+├── poetry.toml
+└── pyproject.toml
 ```
+
+Основные компоненты:
+
+- `configs/` — YAML-конфигурация обучения и инференса.
+- `data/` — исходные и обработанные данные.
+- `docs/` — документация по архитектуре и настройкам.
+- `src/api/` — FastAPI-сервис, схемы запросов и ответов, загрузка модели.
+- `src/config/` — загрузка и проверка конфигурации.
+- `src/data/` — анализ, обработка и версионирование данных.
+- `src/experiments/` — обучение моделей и проведение экспериментов.
+- `tests/` — автоматические тесты API, конфигурации и обработки данных.
+- `models/` — локальный файл финальной модели.
 
 ## 4. Установка проекта
 
@@ -222,7 +255,7 @@ PYTHONPATH=src poetry run pytest -v
 - Размеры обучающей, валидационной и тестовой выборок.
 - Отсутствие пересечений между выборками.
 
-Текущий результат тестирования: **6 успешно пройденных тестов**.
+Текущий результат тестирования: **16 успешно пройденных тестов**.
 
 ## 13. Воспроизводимость
 
@@ -236,3 +269,154 @@ PYTHONPATH=src poetry run pytest -v
 - Автоматические тесты для проверки корректности предобработки и разделения данных.
 
 Исходные данные, обработанные данные, локальные файлы моделей, служебные файлы MLflow и файлы окружения исключены из Git.
+
+## 14. Конфигурация проекта
+
+Настройки проекта хранятся в файле `configs/config.yaml` в формате YAML.
+
+Конфигурация разделена на два основных раздела:
+
+- `train` — параметры обучения моделей и разбиения данных;
+- `inference` — параметры использования финальной модели и API.
+
+Для переопределения настроек в зависимости от среды запуска используются переменные окружения. Шаблон переменных находится в `.env.example`.
+
+Перед локальным запуском можно создать файл `.env` на основе шаблона:
+
+```bash
+cp .env.example .env
+```
+
+Файл `.env` содержит локальные настройки и исключён из Git. Реальные учётные данные ClearML настраиваются отдельно.
+
+Подробнее конфигурация описана в [документации по настройкам](docs/configuration.md).
+
+## 15. API прогнозирования
+
+Для предоставления предсказаний используется FastAPI. Сервис загружает финальную модель из файла `models/bank_marketing_final_model.joblib`.
+
+Перед запуском необходимо убедиться, что файл финальной модели находится в папке `models/`.
+
+### Запуск API
+
+```bash
+PYTHONPATH=src poetry run uvicorn api.main:app --host 0.0.0.0 --port 8000
+```
+
+После запуска доступны следующие адреса:
+
+| Адрес | Назначение |
+|---|---|
+| `http://localhost:8000/health` | Проверка состояния сервиса |
+| `http://localhost:8000/predict` | Получение предсказания |
+| `http://localhost:8000/docs` | Интерактивная документация Swagger UI |
+
+### Проверка состояния сервиса
+
+Запрос:
+
+```bash
+curl http://localhost:8000/health
+```
+
+Пример ответа:
+
+```json
+{
+  "status": "ok",
+  "model_loaded": true,
+  "model_version": "1.0.0"
+}
+```
+
+### Получение предсказания
+
+Для получения предсказания отправляется POST-запрос на `/predict`.
+
+Пример запроса:
+
+```json
+{
+  "age": 45,
+  "campaign": 1,
+  "previous": 0,
+  "emp.var.rate": 1.1,
+  "cons.price.idx": 93.994,
+  "cons.conf.idx": -36.4,
+  "euribor3m": 4.857,
+  "nr.employed": 5191.0,
+  "pdays": null,
+  "job": "management",
+  "marital": "married",
+  "education": "university.degree",
+  "default": "no",
+  "housing": "yes",
+  "loan": "no",
+  "contact": "cellular",
+  "month": "aug",
+  "day_of_week": "thu",
+  "poutcome": "nonexistent",
+  "previously_contacted": 0
+}
+```
+
+Пример ответа:
+
+```json
+{
+  "prediction": 0,
+  "probability": 0.2657,
+  "threshold": 0.55,
+  "model_version": "1.0.0"
+}
+```
+
+Поле `prediction` содержит итоговый класс: `0` или `1`. Поле `probability` показывает вероятность положительного класса. Для получения итогового класса используется порог классификации `0.55`.
+
+Некорректные запросы проверяются с помощью Pydantic. При отсутствии обязательных полей или передаче недопустимых значений API возвращает ошибку HTTP 422.
+
+## 16. Docker
+
+Для запуска API в изолированном окружении используется Docker.
+
+Перед сборкой образа необходимо убедиться, что финальная модель находится по пути `models/bank_marketing_final_model.joblib`.
+
+Сборка Docker-образа:
+
+```bash
+docker build -t bank-marketing-api:1.0.0 .
+```
+
+Запуск контейнера:
+
+```bash
+docker run -d --name bank-marketing-api -p 8000:8000 bank-marketing-api:1.0.0
+```
+
+После запуска API доступен по адресу:
+
+- Swagger UI: `http://localhost:8000/docs`
+- Проверка состояния: `http://localhost:8000/health`
+
+Остановка контейнера:
+
+```bash
+docker stop bank-marketing-api
+```
+
+Удаление контейнера:
+
+```bash
+docker rm bank-marketing-api
+```
+
+Dockerfile использует Python 3.12, устанавливает зависимости проекта и запускает приложение от имени непривилегированного пользователя.
+
+## 17. Дополнительная документация
+
+В репозитории доступны следующие документы:
+
+- [Описание архитектуры проекта](docs/architecture.md).
+- [Описание конфигурации](docs/configuration.md).
+- [Карточка модели](MODEL_CARD.md).
+- [Карточка датасета](DATASET_CARD.md).

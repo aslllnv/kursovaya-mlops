@@ -1,6 +1,10 @@
 import pandas as pd
 
-from data.preprocessing import prepare_features, split_data
+from data.preprocessing import (
+    prepare_features,
+    split_data,
+    create_preprocessor,
+)
 
 
 def test_duration_is_removed():
@@ -86,3 +90,47 @@ def test_split_indices_do_not_overlap():
     assert train_indices.isdisjoint(val_indices)
     assert train_indices.isdisjoint(test_indices)
     assert val_indices.isdisjoint(test_indices)
+
+
+def test_preprocessor_transforms_features():
+    X = pd.DataFrame(
+        {
+            "age": [25, 40, None, 35],
+            "campaign": [1, 2, 1, 3],
+            "previous": [0, 1, 0, 2],
+            "emp.var.rate": [1.1, 1.4, 0.5, 0.2],
+            "cons.price.idx": [93.9, 94.0, 93.5, 93.8],
+            "cons.conf.idx": [-36.4, -40.0, -30.0, -35.0],
+            "euribor3m": [4.8, 4.9, 4.5, 4.7],
+            "nr.employed": [5191, 5192, 5180, 5190],
+            "pdays": [None, 5, 10, None],
+            "job": ["admin.", "technician", "admin.", "services"],
+            "marital": ["married", "single", "married", "single"],
+            "education": [
+                "university.degree",
+                "high.school",
+                "basic.9y",
+                "high.school",
+            ],
+            "default": ["no", "no", "unknown", "no"],
+            "housing": ["yes", "no", "yes", "no"],
+            "loan": ["no", "no", "yes", "no"],
+            "contact": ["cellular", "telephone", "cellular", "telephone"],
+            "month": ["aug", "may", "jun", "jul"],
+            "day_of_week": ["thu", "mon", "tue", "wed"],
+            "poutcome": [
+                "nonexistent",
+                "failure",
+                "success",
+                "nonexistent",
+            ],
+            "previously_contacted": [0, 1, 1, 0],
+        }
+    )
+
+    preprocessor = create_preprocessor()
+    transformed = preprocessor.fit_transform(X)
+
+    assert transformed.shape[0] == len(X)
+    assert transformed.shape[1] > X.shape[1]
+    assert not pd.isna(transformed).any()
