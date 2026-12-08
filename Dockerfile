@@ -20,7 +20,6 @@ RUN groupadd --gid 10001 appuser \
 
 COPY --chown=10001:10001 src/ ./src/
 COPY --chown=10001:10001 configs/ ./configs/
-COPY --chown=10001:10001 models/bank_marketing_final_model.joblib ./models/bank_marketing_final_model.joblib
 
 ENV PYTHONPATH=/app/src
 

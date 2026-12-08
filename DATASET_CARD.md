@@ -124,7 +124,7 @@ https://archive.ics.uci.edu/dataset/222/bank+marketing
 **Обработанный набор данных:**
 
 - ID: `5a3ed650614c4995862115a80610c46c`
-- SHA-256: `4abef507952a55aea78ed18fce7b08f1f8a66dd4581da1803da205e7fe2467`
+- SHA-256: `4abef507952a55aea78ed18fce7b08f1f8a66dd4581da1803da205e7fe2467eb`
 
 Обработанный файл:
 

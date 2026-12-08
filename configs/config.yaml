@@ -10,8 +10,12 @@ train:
     class_weight: balanced
     n_jobs: -1
 
+
 inference:
+  model_source: clearml
   model_path: models/bank_marketing_final_model.joblib
+  clearml_task_id: "7339c8901835461bab5eaf639d593b3c"
+  clearml_artifact_name: final_model
   threshold: 0.55
   model_version: "1.0.0"
   host: 0.0.0.0

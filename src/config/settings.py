@@ -102,6 +102,16 @@ def load_config(config_path: str | None = None) -> dict:
         model_path = PROJECT_ROOT / model_path
 
     inference["model_path"] = str(model_path)
+    inference["model_source"] = os.getenv(
+        "MODEL_SOURCE", inference.get("model_source", "local")
+    )
+    inference["clearml_task_id"] = os.getenv(
+        "CLEARML_TASK_ID", inference.get("clearml_task_id")
+    )
+    inference["clearml_artifact_name"] = os.getenv(
+        "CLEARML_ARTIFACT_NAME",
+        inference.get("clearml_artifact_name", "final_model"),
+    )
     inference["threshold"] = threshold
     inference["model_version"] = os.getenv(
         "MODEL_VERSION", str(inference["model_version"])
@@ -110,6 +120,15 @@ def load_config(config_path: str | None = None) -> dict:
     inference["port"] = int(
         os.getenv("API_PORT", inference["port"])
     )
+
+    if inference["model_source"] not in ("local", "clearml"):
+        raise ValueError("MODEL_SOURCE должен быть local или clearml")
+
+    if (
+        inference["model_source"] == "clearml"
+        and not inference["clearml_task_id"]
+    ):
+        raise ValueError("Для ClearML необходимо указать CLEARML_TASK_ID")
 
     if not 1 <= inference["port"] <= 65535:
         raise ValueError("Порт API должен быть от 1 до 65535")
