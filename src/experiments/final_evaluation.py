@@ -31,11 +31,11 @@ TASK_NAME = "BankMarketing_Final_RandomForest"
 def main():
     # Загружаем параметры обучения и инференса
     config = load_config()
-    train_config = config['train']
-    model_config = train_config['model']
-    inference_config = config['inference']
-    random_state = train_config['random_state']
-    threshold = inference_config['threshold']
+    train_config = config["train"]
+    model_config = train_config["model"]
+    inference_config = config["inference"]
+    random_state = train_config["random_state"]
+    threshold = inference_config["threshold"]
 
     # Initialize ClearML task
     task = Task.init(
@@ -49,12 +49,12 @@ def main():
     X, y = prepare_features(df)
 
     X_train, X_val, X_test, y_train, y_val, y_test = split_data(
-    X,
-    y,
-    test_size=train_config["test_size"],
-    validation_size=train_config["validation_size"],
-    random_state=train_config["random_state"],
-)
+        X,
+        y,
+        test_size=train_config["test_size"],
+        validation_size=train_config["validation_size"],
+        random_state=train_config["random_state"],
+    )
 
     # Combine train and validation sets
     X_train_final = pd.concat([X_train, X_val], ignore_index=True)
@@ -70,10 +70,12 @@ def main():
         n_jobs=model_config["n_jobs"],
     )
 
-    pipeline = Pipeline([
-        ("preprocessor", create_preprocessor()),
-        ("model", model),
-    ])
+    pipeline = Pipeline(
+        [
+            ("preprocessor", create_preprocessor()),
+            ("model", model),
+        ]
+    )
 
     # Train final model
     pipeline.fit(X_train_final, y_train_final)
@@ -131,17 +133,19 @@ def main():
             iteration=0,
         )
 
-    task.connect({
-    "model": model_config["name"],
-    "threshold": threshold,
-    "n_estimators": model_config["n_estimators"],
-    "max_depth": model_config["max_depth"],
-    "min_samples_leaf": model_config["min_samples_leaf"],
-    "class_weight": model_config["class_weight"],
-    "random_state": random_state,
-    "test_size": train_config["test_size"],
-    "validation_size": train_config["validation_size"],
-    })
+    task.connect(
+        {
+            "model": model_config["name"],
+            "threshold": threshold,
+            "n_estimators": model_config["n_estimators"],
+            "max_depth": model_config["max_depth"],
+            "min_samples_leaf": model_config["min_samples_leaf"],
+            "class_weight": model_config["class_weight"],
+            "random_state": random_state,
+            "test_size": train_config["test_size"],
+            "validation_size": train_config["validation_size"],
+        }
+    )
 
     print("\nFinal Test Metrics:")
     for metric_name, metric_value in metrics.items():

@@ -5,7 +5,9 @@ from clearml import Task
 
 TASK_ID = "7339c8901835461bab5eaf639d593b3c"
 ARTIFACT_NAME = "final_model"
-MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "bank_marketing_final_model.joblib"
+MODEL_PATH = (
+    Path(__file__).resolve().parents[1] / "models" / "bank_marketing_final_model.joblib"
+)
 
 
 def main() -> None:

@@ -57,10 +57,12 @@ def evaluate_model(model, X, y):
 
 
 def log_metrics(metrics, prefix):
-    mlflow.log_metrics({
-        f"{prefix}_{metric_name}": metric_value
-        for metric_name, metric_value in metrics.items()
-    })
+    mlflow.log_metrics(
+        {
+            f"{prefix}_{metric_name}": metric_value
+            for metric_name, metric_value in metrics.items()
+        }
+    )
 
 
 def main():
@@ -77,11 +79,12 @@ def main():
         run_name = f"Baseline_v2_{model_name}"
 
         with mlflow.start_run(run_name=run_name):
-
-            pipeline = Pipeline([
-                ("preprocessor", create_preprocessor()),
-                ("model", model),
-            ])
+            pipeline = Pipeline(
+                [
+                    ("preprocessor", create_preprocessor()),
+                    ("model", model),
+                ]
+            )
 
             pipeline.fit(X_train, y_train)
 

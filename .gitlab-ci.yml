@@ -1,15 +1,15 @@
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_TAG'
-    - when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG =~ /^v/'
 
 stages:
   - quality
   - test
   - build
-  - smoke
 
 default:
   image: python:3.12-slim
@@ -34,6 +34,7 @@ lint:
   stage: quality
   script:
     - poetry run ruff check .
+    - poetry run ruff format --check .
 
 tests:
   stage: test
@@ -52,3 +53,79 @@ tests:
       - coverage.xml
       - htmlcov/
     expire_in: 30 days
+
+docker_build_and_smoke:
+  stage: build
+  image: docker:27.5.1-cli
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+  before_script: []
+  script:
+    - |
+      set -eu
+
+      : "${CLEARML_API_ACCESS_KEY:?CLEARML_API_ACCESS_KEY is not set}"
+      : "${CLEARML_API_SECRET_KEY:?CLEARML_API_SECRET_KEY is not set}"
+      : "${CLEARML_API_HOST:?CLEARML_API_HOST is not set}"
+      : "${CLEARML_FILES_HOST:?CLEARML_FILES_HOST is not set}"
+      : "${CLEARML_WEB_HOST:?CLEARML_WEB_HOST is not set}"
+
+      docker info
+
+      IMAGE="bank-marketing-api:$CI_COMMIT_SHA"
+      CONTAINER="bank-marketing-smoke-$CI_JOB_ID"
+
+      cleanup() {
+        docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+      }
+
+      trap cleanup EXIT
+
+      docker build --pull -t "$IMAGE" .
+
+      docker run -d \
+        --name "$CONTAINER" \
+        -p 8000:8000 \
+        -e MODEL_SOURCE=clearml \
+        -e CLEARML_TASK_ID=7339c8901835461bab5eaf639d593b3c \
+        -e CLEARML_ARTIFACT_NAME=final_model \
+        -e MODEL_THRESHOLD=0.55 \
+        -e MODEL_VERSION=1.0.0 \
+        -e API_HOST=0.0.0.0 \
+        -e API_PORT=8000 \
+        -e CLEARML_API_ACCESS_KEY \
+        -e CLEARML_API_SECRET_KEY \
+        -e CLEARML_API_HOST \
+        -e CLEARML_FILES_HOST \
+        -e CLEARML_WEB_HOST \
+        "$IMAGE"
+
+      READY=0
+
+      for i in $(seq 1 60); do
+        if RESPONSE=$(wget -qO- http://docker:8000/health 2>/dev/null); then
+          echo "Health response: $RESPONSE"
+
+          if echo "$RESPONSE" | grep -q '"status":"ok"' \
+            && echo "$RESPONSE" | grep -q '"model_loaded":true' \
+            && echo "$RESPONSE" | grep -q '"model_version":"1.0.0"'; then
+            READY=1
+            break
+          fi
+        fi
+
+        sleep 2
+      done
+
+      if [ "$READY" -ne 1 ]; then
+        echo "Smoke test failed: API or model is not ready"
+        docker logs "$CONTAINER"
+        exit 1
+      fi
+
+      echo "Docker build and smoke test passed"
+      echo "Image: $IMAGE"

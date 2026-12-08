@@ -91,7 +91,9 @@ def split_data(
 
     return X_train, X_val, X_test, y_train, y_val, y_test
 
+
 BINARY_FEATURES = ["previously_contacted"]
+
 
 def create_preprocessor(scale_numeric: bool = True):
     """Create a preprocessing pipeline for model features."""
@@ -122,6 +124,7 @@ def create_preprocessor(scale_numeric: bool = True):
     ]
 
     return ColumnTransformer(transformers=transformers)
+
 
 if __name__ == "__main__":
     df = load_data()

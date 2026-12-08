@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import joblib
@@ -18,12 +17,14 @@ class ModelService:
         inference = config["inference"]
 
         self.model_source = (
-            "local" if model_path is not None
+            "local"
+            if model_path is not None
             else inference.get("model_source", "local")
         )
 
         self.model_path = Path(
-            model_path or inference.get(
+            model_path
+            or inference.get(
                 "model_path",
                 "models/bank_marketing_final_model.joblib",
             )
@@ -35,9 +36,7 @@ class ModelService:
             "final_model",
         )
 
-        self.threshold = (
-            threshold if threshold is not None else inference["threshold"]
-        )
+        self.threshold = threshold if threshold is not None else inference["threshold"]
         self.model_version = model_version or inference["model_version"]
         self.model = None
 
@@ -45,8 +44,7 @@ class ModelService:
         if self.model_source == "clearml":
             if not self.clearml_task_id:
                 raise ValueError(
-                    "Для загрузки модели из ClearML "
-                    "не задан clearml_task_id"
+                    "Для загрузки модели из ClearML не задан clearml_task_id"
                 )
 
             from clearml import Task
@@ -54,9 +52,7 @@ class ModelService:
             task = Task.get_task(task_id=self.clearml_task_id)
 
             if task is None:
-                raise RuntimeError(
-                    f"Задача ClearML не найдена: {self.clearml_task_id}"
-                )
+                raise RuntimeError(f"Задача ClearML не найдена: {self.clearml_task_id}")
 
             artifact = task.artifacts.get(self.clearml_artifact_name)
 
@@ -70,9 +66,7 @@ class ModelService:
             downloaded_path = artifact.get_local_copy()
 
             if not downloaded_path:
-                raise RuntimeError(
-                    "Не удалось скачать модель из ClearML"
-                )
+                raise RuntimeError("Не удалось скачать модель из ClearML")
 
             model_path = Path(downloaded_path)
 
@@ -85,15 +79,11 @@ class ModelService:
 
         if self.model_source == "local":
             if not self.model_path.is_file():
-                raise FileNotFoundError(
-                    f"Файл модели не найден: {self.model_path}"
-                )
+                raise FileNotFoundError(f"Файл модели не найден: {self.model_path}")
 
             return self.model_path
 
-        raise ValueError(
-            f"Неизвестный источник модели: {self.model_source}"
-        )
+        raise ValueError(f"Неизвестный источник модели: {self.model_source}")
 
     def load_model(self) -> None:
         model_path = self._get_model_path()
