@@ -1,34 +1,27 @@
-import mlflow
-import mlflow.sklearn
-
-from clearml import Task
-
-import pandas as pd
-import joblib
-
 from pathlib import Path
 
-from sklearn.pipeline import Pipeline
+import joblib
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+from clearml import Task
 from sklearn.ensemble import RandomForestClassifier
-
 from sklearn.metrics import (
     accuracy_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
     roc_auc_score,
 )
+from sklearn.pipeline import Pipeline
 
 from config.settings import load_config
-
 from data.preprocessing import (
+    create_preprocessor,
     load_data,
     prepare_features,
     split_data,
-    create_preprocessor,
 )
-
-
 
 MLFLOW_EXPERIMENT = "bank-marketing-final-evaluation"
 CLEARML_PROJECT = "bank-marketing-mlops"

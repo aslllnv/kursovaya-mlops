@@ -26,5 +26,23 @@ build-backend = "poetry.core.masonry.api"
 [dependency-groups]
 dev = [
     "pytest (>=9.2.0,<10.0.0)",
-    "httpx (>=0.29.0,<0.30.0)"
+    "httpx (>=0.29.0,<0.30.0)",
+    "ruff (>=0.17.6,<0.18.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)"
+]
+[tool.ruff.lint]
+ignore = ["RUF059", "TRY004"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "--cov=api",
+    "--cov=config",
+    "--cov=data",
+    "--cov-report=term-missing",
+    "--cov-report=xml:coverage.xml",
+    "--cov-report=html:htmlcov",
+    "--cov-fail-under=80",
+    "--junitxml=junit.xml"
 ]

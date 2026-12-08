@@ -1,13 +1,11 @@
 from pathlib import Path
 
 import pandas as pd
-from sklearn.model_selection import train_test_split
-
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-
 
 DATA_PATH = Path("data/raw/bank-additional-full.csv")
 TARGET = "y"

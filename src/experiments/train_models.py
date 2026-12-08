@@ -1,24 +1,22 @@
 import mlflow
 import mlflow.sklearn
-
-from sklearn.pipeline import Pipeline
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.metrics import (
     accuracy_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
     roc_auc_score,
 )
+from sklearn.pipeline import Pipeline
 
 from data.preprocessing import (
+    create_preprocessor,
     load_data,
     prepare_features,
     split_data,
-    create_preprocessor,
 )
-
 
 RANDOM_STATE = 42
 EXPERIMENT_NAME = "bank-marketing-model-comparison"

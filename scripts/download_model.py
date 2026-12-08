@@ -1,8 +1,7 @@
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 from clearml import Task
-
 
 TASK_ID = "7339c8901835461bab5eaf639d593b3c"
 ARTIFACT_NAME = "final_model"

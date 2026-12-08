@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException, Request
 
 from api.schemas import PredictionRequest, PredictionResponse
 
-
 router = APIRouter()
 
 

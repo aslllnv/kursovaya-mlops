@@ -1,8 +1,7 @@
-from pathlib import Path
 import hashlib
+from pathlib import Path
 
 from clearml import Dataset
-
 
 DATA_PATH = Path("data/raw/bank-additional-full.csv")
 
