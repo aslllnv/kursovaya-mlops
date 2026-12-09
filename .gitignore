@@ -33,3 +33,7 @@ clearml/
 # OS
 .DS_Store
 mlflow.db
+
+# Test reports
+coverage.xml
+junit.xml
