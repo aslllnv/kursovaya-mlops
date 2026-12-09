@@ -90,9 +90,18 @@ with st.form("prediction_form"):
         job = st.selectbox(
             "Профессия",
             [
-                "admin.", "blue-collar", "entrepreneur", "housemaid",
-                "management", "retired", "self-employed", "services",
-                "student", "technician", "unemployed", "unknown",
+                "admin.",
+                "blue-collar",
+                "entrepreneur",
+                "housemaid",
+                "management",
+                "retired",
+                "self-employed",
+                "services",
+                "student",
+                "technician",
+                "unemployed",
+                "unknown",
             ],
         )
         marital = st.selectbox(
@@ -102,9 +111,14 @@ with st.form("prediction_form"):
         education = st.selectbox(
             "Образование",
             [
-                "basic.4y", "basic.6y", "basic.9y", "high.school",
-                "illiterate", "professional.course",
-                "university.degree", "unknown",
+                "basic.4y",
+                "basic.6y",
+                "basic.9y",
+                "high.school",
+                "illiterate",
+                "professional.course",
+                "university.degree",
+                "unknown",
             ],
         )
         default = st.selectbox("Кредит в просрочке", ["no", "unknown", "yes"])
