@@ -1,8 +1,7 @@
-from pathlib import Path
 import hashlib
+from pathlib import Path
 
 from clearml import Dataset
-
 
 DATA_PATH = Path("data/raw/bank-additional-full.csv")
 
@@ -10,9 +9,7 @@ PROJECT_NAME = "bank-marketing-mlops"
 DATASET_NAME = "bank-marketing-raw"
 DATASET_VERSION = "v1"
 
-EXPECTED_SHA256 = (
-    "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8"
-)
+EXPECTED_SHA256 = "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8"
 
 
 def calculate_sha256(path: Path) -> str:

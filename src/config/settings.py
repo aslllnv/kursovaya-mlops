@@ -15,17 +15,13 @@ def load_config(config_path: str | None = None) -> dict:
     """Загружает и проверяет конфигурацию проекта."""
 
     # Определяем путь к конфигурационному файлу
-    path = Path(
-        config_path or os.getenv("CONFIG_PATH", "configs/config.yaml")
-    )
+    path = Path(config_path or os.getenv("CONFIG_PATH", "configs/config.yaml"))
 
     if not path.is_absolute():
         path = PROJECT_ROOT / path
 
     if not path.is_file():
-        raise FileNotFoundError(
-            f"Файл конфигурации не найден: {path}"
-        )
+        raise FileNotFoundError(f"Файл конфигурации не найден: {path}")
 
     # Читаем YAML-конфигурацию
     with path.open("r", encoding="utf-8") as file:
@@ -72,32 +68,22 @@ def load_config(config_path: str | None = None) -> dict:
 
     for key in required_train:
         if train.get(key) is None:
-            raise ValueError(
-                f"Не указан обязательный параметр train.{key}"
-            )
+            raise ValueError(f"Не указан обязательный параметр train.{key}")
 
     for key in required_model:
         if model.get(key) is None:
-            raise ValueError(
-                f"Не указан обязательный параметр train.model.{key}"
-            )
+            raise ValueError(f"Не указан обязательный параметр train.model.{key}")
 
     for key in required_inference:
         if inference.get(key) is None:
-            raise ValueError(
-                f"Не указан обязательный параметр inference.{key}"
-            )
+            raise ValueError(f"Не указан обязательный параметр inference.{key}")
 
     # Переменные окружения могут переопределять настройки инференса
-    threshold = float(
-        os.getenv("MODEL_THRESHOLD", inference["threshold"])
-    )
+    threshold = float(os.getenv("MODEL_THRESHOLD", inference["threshold"]))
     if not 0.0 <= threshold <= 1.0:
         raise ValueError("MODEL_THRESHOLD должен быть от 0 до 1")
 
-    model_path = Path(
-        os.getenv("MODEL_PATH", inference["model_path"])
-    )
+    model_path = Path(os.getenv("MODEL_PATH", inference["model_path"]))
     if not model_path.is_absolute():
         model_path = PROJECT_ROOT / model_path
 
@@ -117,17 +103,12 @@ def load_config(config_path: str | None = None) -> dict:
         "MODEL_VERSION", str(inference["model_version"])
     )
     inference["host"] = os.getenv("API_HOST", inference["host"])
-    inference["port"] = int(
-        os.getenv("API_PORT", inference["port"])
-    )
+    inference["port"] = int(os.getenv("API_PORT", inference["port"]))
 
     if inference["model_source"] not in ("local", "clearml"):
         raise ValueError("MODEL_SOURCE должен быть local или clearml")
 
-    if (
-        inference["model_source"] == "clearml"
-        and not inference["clearml_task_id"]
-    ):
+    if inference["model_source"] == "clearml" and not inference["clearml_task_id"]:
         raise ValueError("Для ClearML необходимо указать CLEARML_TASK_ID")
 
     if not 1 <= inference["port"] <= 65535:

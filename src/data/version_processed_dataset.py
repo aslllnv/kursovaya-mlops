@@ -1,10 +1,8 @@
-from pathlib import Path
 import hashlib
+from pathlib import Path
 
 from clearml import Dataset
-
 from preprocessing import load_data, prepare_features
-
 
 PROJECT_NAME = "bank-marketing-mlops"
 DATASET_NAME = "bank-marketing-processed"

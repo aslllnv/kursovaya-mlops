@@ -1,9 +1,9 @@
 import pandas as pd
 
 from data.preprocessing import (
+    create_preprocessor,
     prepare_features,
     split_data,
-    create_preprocessor,
 )
 
 

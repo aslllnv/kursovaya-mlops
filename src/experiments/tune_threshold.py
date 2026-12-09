@@ -1,26 +1,24 @@
 import mlflow
 import mlflow.sklearn
 import numpy as np
-
-from sklearn.pipeline import Pipeline
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
-from sklearn.utils.class_weight import compute_sample_weight
 from sklearn.metrics import (
     accuracy_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
     roc_auc_score,
 )
+from sklearn.pipeline import Pipeline
+from sklearn.utils.class_weight import compute_sample_weight
 
 from data.preprocessing import (
+    create_preprocessor,
     load_data,
     prepare_features,
     split_data,
-    create_preprocessor,
 )
-
 
 RANDOM_STATE = 42
 EXPERIMENT_NAME = "bank-marketing-threshold-optimization"
@@ -64,10 +62,12 @@ def evaluate_at_threshold(probabilities, y, threshold):
 
 
 def log_metrics(metrics, prefix):
-    mlflow.log_metrics({
-        f"{prefix}_{metric_name}": metric_value
-        for metric_name, metric_value in metrics.items()
-    })
+    mlflow.log_metrics(
+        {
+            f"{prefix}_{metric_name}": metric_value
+            for metric_name, metric_value in metrics.items()
+        }
+    )
 
 
 def main():
@@ -89,15 +89,15 @@ def main():
     )
 
     for model_name, model in models.items():
-
         run_name = f"ThresholdTuning_{model_name}"
 
         with mlflow.start_run(run_name=run_name):
-
-            pipeline = Pipeline([
-                ("preprocessor", create_preprocessor()),
-                ("model", model),
-            ])
+            pipeline = Pipeline(
+                [
+                    ("preprocessor", create_preprocessor()),
+                    ("model", model),
+                ]
+            )
 
             # Train each model using the Class Weight strategy
             if model_name == "GradientBoosting":
@@ -123,16 +123,18 @@ def main():
                     threshold,
                 )
 
-                results.append({
-                    "threshold": threshold,
-                    **metrics,
-                })
+                results.append(
+                    {
+                        "threshold": threshold,
+                        **metrics,
+                    }
+                )
 
                 # Log metrics for each threshold
                 mlflow.log_metrics(
                     {
-                    f"threshold_{threshold:.2f}_{metric}": value
-                    for metric, value in metrics.items()
+                        f"threshold_{threshold:.2f}_{metric}": value
+                        for metric, value in metrics.items()
                     }
                 )
 
@@ -156,14 +158,16 @@ def main():
             mlflow.log_param("selection_metric", "validation_f1")
 
             # Log the best threshold and metrics
-            mlflow.log_metrics({
-                "best_threshold": best_result["threshold"],
-                "best_val_f1": best_result["f1"],
-                "best_val_precision": best_result["precision"],
-                "best_val_recall": best_result["recall"],
-                "best_val_accuracy": best_result["accuracy"],
-                "best_val_roc_auc": best_result["roc_auc"],
-            })
+            mlflow.log_metrics(
+                {
+                    "best_threshold": best_result["threshold"],
+                    "best_val_f1": best_result["f1"],
+                    "best_val_precision": best_result["precision"],
+                    "best_val_recall": best_result["recall"],
+                    "best_val_accuracy": best_result["accuracy"],
+                    "best_val_roc_auc": best_result["roc_auc"],
+                }
+            )
 
             mlflow.sklearn.log_model(
                 sk_model=pipeline,

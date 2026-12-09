@@ -1,24 +1,22 @@
 import mlflow
 import mlflow.sklearn
-
-from sklearn.pipeline import Pipeline
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.metrics import (
     accuracy_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
     roc_auc_score,
 )
+from sklearn.pipeline import Pipeline
 
 from data.preprocessing import (
+    create_preprocessor,
     load_data,
     prepare_features,
     split_data,
-    create_preprocessor,
 )
-
 
 RANDOM_STATE = 42
 EXPERIMENT_NAME = "bank-marketing-model-improvement"
@@ -61,10 +59,12 @@ def evaluate_model(model, X, y):
 
 
 def log_metrics(metrics, prefix):
-    mlflow.log_metrics({
-        f"{prefix}_{metric_name}": metric_value
-        for metric_name, metric_value in metrics.items()
-    })
+    mlflow.log_metrics(
+        {
+            f"{prefix}_{metric_name}": metric_value
+            for metric_name, metric_value in metrics.items()
+        }
+    )
 
 
 def main():
@@ -81,11 +81,12 @@ def main():
         run_name = f"Improved_{model_name}"
 
         with mlflow.start_run(run_name=run_name):
-
-            pipeline = Pipeline([
-                ("preprocessor", create_preprocessor()),
-                ("model", model),
-            ])
+            pipeline = Pipeline(
+                [
+                    ("preprocessor", create_preprocessor()),
+                    ("model", model),
+                ]
+            )
 
             pipeline.fit(X_train, y_train)
 
