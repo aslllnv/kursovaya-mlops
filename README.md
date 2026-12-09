@@ -16,10 +16,11 @@
 - Docker — контейнеризация приложения
 - pytest — автоматическое тестирование
 - joblib — сохранение обученной модели
+- Streamlit — пользовательский интерфейс для взаимодействия с моделью.
+- Requests — отправка HTTP-запросов из интерфейса к FastAPI.
 
 ## 3. Структура проекта
 
-```text
 kursovaya-mlops/
 ├── configs/
 │   └── config.yaml
@@ -47,13 +48,15 @@ kursovaya-mlops/
 │   │   ├── preprocessing.py
 │   │   ├── version_raw_dataset.py
 │   │   └── version_processed_dataset.py
-│   └── experiments/
-│       ├── train_models.py
-│       ├── train_models_improved.py
-│       ├── train_models_regularized.py
-│       ├── train_models_class_weight.py
-│       ├── tune_threshold.py
-│       └── final_evaluation.py
+│   ├── experiments/
+│   │   ├── train_models.py
+│   │   ├── train_models_improved.py
+│   │   ├── train_models_regularized.py
+│   │   ├── train_models_class_weight.py
+│   │   ├── tune_threshold.py
+│   │   └── final_evaluation.py
+│   └── ui/
+│       └── app.py
 ├── tests/
 │   ├── test_api.py
 │   ├── test_config.py
@@ -68,7 +71,6 @@ kursovaya-mlops/
 ├── poetry.lock
 ├── poetry.toml
 └── pyproject.toml
-```
 
 Основные компоненты:
 
@@ -426,7 +428,54 @@ curl http://localhost:8000/health
 
 Некорректные запросы проверяются с помощью Pydantic. При отсутствии обязательных полей или передаче недопустимых значений API возвращает ошибку HTTP 422.
 
-## 16. Docker
+## 16. Пользовательский интерфейс
+
+Для взаимодействия с моделью реализован пользовательский интерфейс на Streamlit. Интерфейс позволяет вводить характеристики клиента, отправлять запрос на прогнозирование и просматривать результат работы модели.
+
+Пользовательский интерфейс не загружает модель самостоятельно. Для получения предсказаний он обращается к существующему FastAPI-сервису через HTTP-запросы.
+
+### Возможности интерфейса
+
+- Ввод числовых и категориальных характеристик клиента.
+- Проверка доступности API и состояния загруженной модели.
+- Отображение версии используемой модели.
+- Отправка данных клиента на эндпоинт `/predict`.
+- Отображение результата классификации, вероятности подписки и порога классификации.
+- Отображение ошибок подключения и ответов API.
+
+### Запуск пользовательского интерфейса
+
+Для работы интерфейса необходимо предварительно запустить FastAPI-сервис.
+
+**Терминал 1 — запуск API:**
+
+```bash
+docker start bank-marketing-api
+```
+
+**Терминал 2 — запуск Streamlit:**
+
+```bash
+poetry run streamlit run src/ui/app.py
+```
+
+После запуска интерфейс будет доступен по адресу:
+
+`http://localhost:8501`
+
+По умолчанию интерфейс обращается к API по адресу `http://localhost:8000`. При необходимости адрес можно изменить с помощью переменной окружения `API_BASE_URL`.
+
+### Взаимодействие компонентов
+
+1. Пользователь вводит характеристики клиента в Streamlit.
+2. Streamlit формирует JSON-запрос и отправляет его на FastAPI (`POST /predict`).
+3. FastAPI передаёт данные загруженной модели.
+4. Модель формирует предсказание и вероятность положительного класса.
+5. API возвращает результат, который отображается в пользовательском интерфейсе.
+
+Таким образом, Streamlit отвечает за пользовательское взаимодействие, а FastAPI — за обработку запросов и получение предсказаний модели.
+
+## 17. Docker
 
 Для запуска API в изолированном окружении используется Docker.
 
@@ -437,7 +486,7 @@ curl http://localhost:8000/health
 ### Сборка Docker-образа
 
 ```bash
-docker build -t bank-marketing-api:1.0.0 .
+docker build -t bank-marketing-api:1.0.1 .
 ```
 
 ### Запуск контейнера
@@ -445,7 +494,7 @@ docker build -t bank-marketing-api:1.0.0 .
 Для передачи настроек подключения к ClearML файл `clearml.conf` монтируется в контейнер в режиме только для чтения:
 
 ```bash
-docker run -d --name bank-marketing-api -p 8000:8000 -v "$HOME/clearml.conf:/tmp/clearml.conf:ro" -e CLEARML_CONFIG_FILE=/tmp/clearml.conf bank-marketing-api:1.0.0
+docker run -d --name bank-marketing-api -p 8000:8000 -v "$HOME/clearml.conf:/tmp/clearml.conf:ro" -e CLEARML_CONFIG_FILE=/tmp/clearml.conf bank-marketing-api:1.0.1
 ```
 
 При запуске контейнер получает доступ к ClearML, загружает артефакт финальной модели и запускает API.
@@ -471,7 +520,7 @@ docker rm bank-marketing-api
 
 Dockerfile использует Python 3.12, устанавливает зависимости проекта и запускает приложение от имени непривилегированного пользователя.
 
-## 17. Дополнительная документация
+## 18. Дополнительная документация
 
 В репозитории доступны следующие документы:
 
